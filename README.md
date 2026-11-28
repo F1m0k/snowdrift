@@ -85,7 +85,7 @@ Requires Xcode Command Line Tools (`xcode-select --install`).
 ```bash
 git clone https://github.com/F1m0k/snowdrift.git
 cd snowdrift
-./build.sh        # → build/Snowdrift.app and build/Snowdrift.dmg
+zsh build.sh      # → build/Snowdrift.app and build/Snowdrift.dmg
 ```
 
 Code: [`Sources/main.swift`](Sources/main.swift) contains the snow, drifts and menu. [`Sources/Weather.swift`](Sources/Weather.swift) contains the weather sync.
@@ -158,7 +158,7 @@ Code: [`Sources/main.swift`](Sources/main.swift) contains the snow, drifts and m
 ```bash
 git clone https://github.com/F1m0k/snowdrift.git
 cd snowdrift
-./build.sh        # → build/Snowdrift.app и build/Snowdrift.dmg
+zsh build.sh      # → build/Snowdrift.app и build/Snowdrift.dmg
 ```
 
 ---

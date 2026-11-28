@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snowdrift — snow for your Mac</title>
+<meta name="description" content="A tiny macOS menu bar app: realistic snow that piles up on your windows and the Dock and scatters under your cursor. ~30 MB RAM, free and open source.">
+<meta property="og:title" content="Snowdrift — snow for your Mac">
+<meta property="og:description" content="Realistic snow that piles up on your windows and the Dock and scatters under your cursor.">
+<meta property="og:image" content="https://f1m0k.github.io/snowdrift/icon.png">
+<link rel="icon" href="icon.png">
+<style>
+  :root {
+    --bg: #0b1222;
+    --bg2: #111b33;
+    --ink: #eef3ff;
+    --muted: #9fb0d0;
+    --line: rgba(255,255,255,.09);
+    --card: rgba(255,255,255,.04);
+    --accent: #8fc2ff;
+    --btn: #f4f8ff;
+    --btn-ink: #0b1222;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; color: var(--ink);
+    background: radial-gradient(1200px 600px at 70% -10%, #1d3263 0%, transparent 60%), linear-gradient(180deg, var(--bg2), var(--bg) 60%);
+    background-color: var(--bg);
+    font: 16px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow-x: hidden;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+
+  header { display: flex; align-items: center; justify-content: space-between; padding: 18px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: -.01em; color: var(--ink); }
+  .brand img { width: 30px; height: 30px; }
+  .nav { display: flex; align-items: center; gap: 14px; font-size: 14px; }
+  .nav a { color: var(--muted); }
+  .lang { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .lang button { background: none; border: 0; color: var(--muted); font: inherit; font-size: 13px; padding: 4px 9px; cursor: pointer; }
+  .lang button.on { background: rgba(255,255,255,.1); color: var(--ink); }
+
+  .hero { text-align: center; padding: 48px 0 26px; }
+  .hero img.icon { width: 96px; height: 96px; filter: drop-shadow(0 10px 30px rgba(80,140,255,.35)); }
+  h1 { font-size: clamp(34px, 6vw, 58px); line-height: 1.05; letter-spacing: -.03em; margin: 18px 0 14px; font-weight: 750; }
+  .lead { color: var(--muted); font-size: clamp(16px, 2.2vw, 19px); max-width: 620px; margin: 0 auto; }
+  .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 28px 0 10px; }
+  .btn { display: inline-flex; align-items: center; gap: 9px; padding: 13px 22px; border-radius: 12px; font-weight: 620; font-size: 16px; }
+  .btn.primary { background: var(--btn); color: var(--btn-ink); box-shadow: 0 8px 30px rgba(143,194,255,.25); }
+  .btn.primary:hover { text-decoration: none; transform: translateY(-1px); }
+  .btn.ghost { border: 1px solid var(--line); color: var(--ink); }
+  .btn.ghost:hover { text-decoration: none; background: rgba(255,255,255,.05); }
+  .meta { color: var(--muted); font-size: 13px; }
+
+  /* демо-рабочий стол */
+  .stage {
+    position: relative; margin: 34px auto 0; height: 380px; border-radius: 18px; overflow: hidden;
+    border: 1px solid var(--line);
+    background: linear-gradient(180deg, #24365f 0%, #3a5285 45%, #6c7fa8 100%);
+    cursor: default; touch-action: pan-y;
+  }
+  .stage .menubar { position: absolute; inset: 0 0 auto 0; height: 24px; background: rgba(20,28,48,.55); backdrop-filter: blur(8px);
+    font-size: 12px; color: #dfe7ff; display: flex; align-items: center; justify-content: flex-end; padding: 0 12px; gap: 12px; }
+  .win { position: absolute; left: 12%; top: 120px; width: 46%; height: 210px; border-radius: 10px; background: #f3f5fa;
+    box-shadow: 0 18px 50px rgba(0,0,0,.35); overflow: hidden; }
+  .win .bar { height: 30px; background: #e6e9f0; display: flex; align-items: center; gap: 7px; padding: 0 11px; border-bottom: 1px solid #d6dae3; }
+  .win .bar i { width: 11px; height: 11px; border-radius: 50%; display: block; }
+  .win .body { padding: 14px 16px; }
+  .win .ln { height: 9px; border-radius: 5px; background: #dde2ec; margin: 10px 0; }
+  .win2 { left: 52%; top: 80px; width: 36%; height: 170px; }
+  .dock { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); height: 54px; width: min(420px, 70%);
+    border-radius: 16px; background: rgba(255,255,255,.22); border: 1px solid rgba(255,255,255,.25); backdrop-filter: blur(10px);
+    display: flex; align-items: center; justify-content: center; gap: 9px; }
+  .dock b { width: 36px; height: 36px; border-radius: 9px; display: block; }
+  #snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .hint { position: absolute; right: 14px; bottom: 76px; font-size: 12px; color: rgba(255,255,255,.75); background: rgba(10,16,32,.4);
+    padding: 5px 10px; border-radius: 20px; pointer-events: none; }
+
+  section { padding: 64px 0 0; }
+  h2 { font-size: clamp(24px, 3.4vw, 32px); letter-spacing: -.02em; margin: 0 0 22px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .card h3 { margin: 6px 0 6px; font-size: 16px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .card .e { font-size: 22px; }
+
+  .steps { counter-reset: s; display: grid; gap: 12px; padding: 0; margin: 0; list-style: none; }
+  .steps li { counter-increment: s; display: flex; gap: 14px; align-items: flex-start; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .steps li::before { content: counter(s); flex: 0 0 28px; height: 28px; border-radius: 50%; background: rgba(143,194,255,.15); color: var(--accent); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+  .note { margin-top: 14px; border: 1px solid rgba(143,194,255,.25); background: rgba(143,194,255,.06); border-radius: 14px; padding: 16px 18px; color: var(--muted); font-size: 14.5px; }
+  .note b { color: var(--ink); }
+  .cmd { display: flex; align-items: center; gap: 8px; margin-top: 10px; background: #070c18; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .cmd code { flex: 1; font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: #cfe1ff; overflow-x: auto; white-space: nowrap; }
+  .cmd button { background: rgba(255,255,255,.08); color: var(--ink); border: 0; border-radius: 7px; padding: 5px 10px; font: inherit; font-size: 12.5px; cursor: pointer; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  footer { padding: 70px 0 40px; color: var(--muted); font-size: 13px; text-align: center; }
+
+  [data-l="ru"] { display: none; }
+  html[lang="ru"] [data-l="ru"] { display: revert; }
+  html[lang="ru"] [data-l="en"] { display: none; }
+
+  @media (max-width: 820px) {
+    .grid { grid-template-columns: 1fr 1fr; }
+    .two { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 0 16px; }
+    .grid { grid-template-columns: 1fr; }
+    .nav .gh { display: none; }
+    .stage { height: 320px; }
+    .win { left: 5%; width: 62%; top: 110px; height: 160px; }
+    .win2 { left: 48%; top: 70px; width: 47%; height: 130px; }
+    .hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="./"><img src="icon.png" alt="">Snowdrift</a>
+    <nav class="nav">
+      <a href="#install" data-l="en">Install</a><a href="#install" data-l="ru">Установка</a>
+      <a class="gh" href="https://github.com/F1m0k/snowdrift">GitHub</a>
+      <span class="lang"><button data-set="en">EN</button><button data-set="ru">RU</button></span>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <img class="icon" src="icon.png" alt="Snowdrift app icon">
+    <h1>
+      <span data-l="en">Snow that piles up<br>on your Mac.</span>
+      <span data-l="ru">Снег, который копится<br>на твоём Mac.</span>
+    </h1>
+    <p class="lead">
+      <span data-l="en">A tiny menu bar app. Snow falls over your desktop, settles on windows and the Dock, and scatters when you brush it with the cursor.</span>
+      <span data-l="ru">Маленькое приложение в строке меню. Снег падает на рабочий стол, ложится на окна и Док и разлетается, если провести по нему курсором.</span>
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/F1m0k/snowdrift/releases/latest/download/Snowdrift.dmg">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M6 11l6 6 6-6M4 21h16"/></svg>
+        <span data-l="en">Download for macOS</span><span data-l="ru">Скачать для macOS</span>
+      </a>
+      <a class="btn ghost" href="https://github.com/F1m0k/snowdrift">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.2-3.1-.1-.4-.5-1.6.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.6 18.3 5 18.3 5c.7 1.6.2 2.8.1 3.2.8.8 1.2 1.9 1.2 3.1 0 4.7-2.8 5.7-5.5 6 .4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg>
+        <span data-l="en">Source on GitHub</span><span data-l="ru">Код на GitHub</span>
+      </a>
+    </div>
+    <div class="meta">
+      <span data-l="en">Free · v1.0.0 · macOS 13+ · Apple Silicon &amp; Intel · 0.8 MB</span>
+      <span data-l="ru">Бесплатно · v1.0.0 · macOS 13+ · Apple Silicon и Intel · 0.8 МБ</span>
+    </div>
+  </div>
+
+  <div class="stage" id="stage" aria-label="Live demo">
+    <div class="menubar"><span>❄</span><span>12:00</span></div>
+    <div class="win win2" data-surface><div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div><div class="body"><div class="ln" style="width:70%"></div><div class="ln" style="width:85%"></div><div class="ln" style="width:50%"></div></div></div>
+    <div class="win" data-surface><div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div><div class="body"><div class="ln" style="width:60%"></div><div class="ln" style="width:90%"></div><div class="ln" style="width:75%"></div><div class="ln" style="width:40%"></div></div></div>
+    <div class="dock" data-surface data-dock>
+      <b style="background:linear-gradient(#5ac8fa,#007aff)"></b><b style="background:linear-gradient(#ffd60a,#ff9f0a)"></b><b style="background:linear-gradient(#30d158,#248a3d)"></b><b style="background:linear-gradient(#ff6482,#ff2d55)"></b><b style="background:linear-gradient(#bf5af2,#5e5ce6)"></b><b style="background:linear-gradient(#5b7cbb,#1d3263)"></b>
+    </div>
+    <canvas id="snow"></canvas>
+    <div class="hint"><span data-l="en">Brush the snow with your cursor</span><span data-l="ru">Проведи курсором по снегу</span></div>
+  </div>
+
+  <section>
+    <h2><span data-l="en">What it does</span><span data-l="ru">Что умеет</span></h2>
+    <div class="grid">
+      <div class="card"><div class="e">❄️</div><h3><span data-l="en">Realistic snowfall</span><span data-l="ru">Живой снегопад</span></h3>
+        <p><span data-l="en">Flakes have depth, sway and ride gusts of wind.</span><span data-l="ru">Снежинки на разной глубине, покачиваются и летят по ветру с порывами.</span></p></div>
+      <div class="card"><div class="e">🏔️</div><h3><span data-l="en">Drifts on windows &amp; Dock</span><span data-l="ru">Сугробы на окнах и Доке</span></h3>
+        <p><span data-l="en">Soft rounded caps build up and spill off the edges.</span><span data-l="ru">Мягкие округлые сугробы растут и осыпаются с краёв.</span></p></div>
+      <div class="card"><div class="e">🖱️</div><h3><span data-l="en">Brush it away</span><span data-l="ru">Смахни мышкой</span></h3>
+        <p><span data-l="en">Sweep the cursor through a drift and watch it fly. Move a window and its snow falls off.</span><span data-l="ru">Проведи курсором, и снег разлетится. Сдвинешь окно — снег с него ссыплется.</span></p></div>
+      <div class="card"><div class="e">🌨️</div><h3><span data-l="en">Follows real weather</span><span data-l="ru">Снег по погоде</span></h3>
+        <p><span data-l="en">Optional: it snows on screen only when it snows outside.</span><span data-l="ru">По желанию: снег идёт на экране, только когда он идёт на улице.</span></p></div>
+      <div class="card"><div class="e">🖼️</div><h3><span data-l="en">Over or behind windows</span><span data-l="ru">Поверх или за окнами</span></h3>
+        <p><span data-l="en">Put the snow on top, or behind your windows as a live wallpaper.</span><span data-l="ru">Снег поверх всего или на фоне, за окнами, как живые обои.</span></p></div>
+      <div class="card"><div class="e">🪶</div><h3><span data-l="en">Featherweight</span><span data-l="ru">Почти ничего не весит</span></h3>
+        <p><span data-l="en">About 30 MB of RAM. Pauses in full-screen apps; drifts stay put.</span><span data-l="ru">Около 30 МБ ОЗУ. Замирает в полноэкранных приложениях, сугробы остаются.</span></p></div>
+    </div>
+  </section>
+
+  <section id="install">
+    <h2><span data-l="en">Install in a minute</span><span data-l="ru">Установка за минуту</span></h2>
+    <ol class="steps">
+      <li><div><span data-l="en"><a href="https://github.com/F1m0k/snowdrift/releases/latest/download/Snowdrift.dmg">Download Snowdrift.dmg</a> and open it.</span><span data-l="ru"><a href="https://github.com/F1m0k/snowdrift/releases/latest/download/Snowdrift.dmg">Скачай Snowdrift.dmg</a> и открой его.</span></div></li>
+      <li><div><span data-l="en">Drag <b>Snowdrift</b> into <b>Applications</b>.</span><span data-l="ru">Перетащи <b>Snowdrift</b> в папку <b>Программы</b>.</span></div></li>
+      <li><div><span data-l="en">Open it. A ❄ icon appears in the menu bar. That's it.</span><span data-l="ru">Запусти. В строке меню появится ❄. Готово.</span></div></li>
+    </ol>
+    <div class="note">
+      <span data-l="en"><b>macOS says it “can’t be opened”?</b> Snowdrift is free and open source, so it isn’t signed with a paid Apple Developer ID and macOS warns once. Go to <b>System Settings → Privacy &amp; Security</b> and click <b>Open Anyway</b>. Or run this once in Terminal:</span>
+      <span data-l="ru"><b>macOS пишет, что приложение «не удаётся открыть»?</b> Snowdrift бесплатный и с открытым кодом, он не подписан платным сертификатом Apple, поэтому macOS предупреждает один раз. Открой <b>Системные настройки → Конфиденциальность и безопасность</b> и нажми <b>«Всё равно открыть»</b>. Или выполни один раз в Терминале:</span>
+      <div class="cmd"><code id="cmd">xattr -dr com.apple.quarantine /Applications/Snowdrift.app</code><button id="copy"><span data-l="en">Copy</span><span data-l="ru">Копировать</span></button></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="two">
+      <div class="card">
+        <h3><span data-l="en">Remove it anytime</span><span data-l="ru">Удалить можно в любой момент</span></h3>
+        <p><span data-l="en">❄ menu → <b>Uninstall Snowdrift…</b> removes launch-at-login and settings and moves the app to the Trash. Or just drag it from Applications to the Trash.</span>
+        <span data-l="ru">Меню ❄ → <b>«Удалить Snowdrift…»</b> отключит автозапуск, удалит настройки и переместит приложение в Корзину. Или просто перетащи его из «Программ» в Корзину.</span></p>
+      </div>
+      <div class="card">
+        <h3><span data-l="en">Private by design</span><span data-l="ru">Ничего лишнего</span></h3>
+        <p><span data-l="en">No accounts, no analytics. Weather mode only sends rounded coordinates (or your chosen city) to the free Open-Meteo service.</span>
+        <span data-l="ru">Без аккаунтов и аналитики. Режим погоды отправляет только округлённые координаты (или выбранный город) в бесплатный сервис Open-Meteo.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span data-l="en">Made with Swift · MIT License · © 2026 F1m0k</span>
+    <span data-l="ru">Сделано на Swift · Лицензия MIT · © 2026 F1m0k</span>
+    · <a href="https://github.com/F1m0k/snowdrift">GitHub</a>
+  </footer>
+</div>
+
+<script>
+/* язык: сохранённый выбор → язык браузера */
+(function () {
+  var saved = null;
+  try { saved = localStorage.getItem('lang'); } catch (e) {}
+  var lang = saved || ((navigator.language || 'en').toLowerCase().indexOf('ru') === 0 ? 'ru' : 'en');
+  function set(l) {
+    document.documentElement.lang = l;
+    document.querySelectorAll('.lang button').forEach(function (b) { b.classList.toggle('on', b.dataset.set === l); });
+    try { localStorage.setItem('lang', l); } catch (e) {}
+  }
+  document.querySelectorAll('.lang button').forEach(function (b) { b.onclick = function () { set(b.dataset.set); }; });
+  set(lang);
+
+  var copy = document.getElementById('copy');
+  copy.onclick = function () {
+    var t = document.getElementById('cmd').textContent;
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () {
+      copy.style.background = 'rgba(48,209,88,.3)'; setTimeout(function () { copy.style.background = ''; }, 900);
+    }).catch(function () {});
+  };
+})();
+
+/* живое демо: снег, сугробы на «окнах» и «Доке», смахивание курсором */
+(function () {
+  // при «уменьшить движение» показываем неподвижный кадр с готовыми сугробами
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches && location.search.indexOf('motion') < 0;
+  var stage = document.getElementById('stage'), cv = document.getElementById('snow'), ctx = cv.getContext('2d');
+  var W = 0, H = 0, dpr = 1, flakes = [], surfaces = [], CW = 2;
+  var mouse = { x: -999, y: -999, px: -999, py: -999, vx: 0, vy: 0, on: false };
+
+  function makeSurface(el) {
+    var sr = stage.getBoundingClientRect(), r = el.getBoundingClientRect();
+    var x0 = r.left - sr.left, y = r.top - sr.top, w = r.width, n = Math.max(2, Math.floor(w / CW));
+    var corner = el.hasAttribute('data-dock') ? 16 : 10, off = new Float32Array(n);
+    for (var c = 0; c < n; c++) {
+      var xc = (c + .5) * CW, dx = Math.min(xc, w - xc);
+      if (dx < corner) { var u = corner - dx; off[c] = corner - Math.sqrt(Math.max(0, corner * corner - u * u)); }
+    }
+    return { el: el, x0: x0, y: y, w: w, n: n, h: new Float32Array(n), off: off, max: el.hasAttribute('data-dock') ? 9 : 10, settle: 0 };
+  }
+
+  function layout() {
+    var r = stage.getBoundingClientRect();
+    W = r.width; H = r.height; dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // порядок «спереди назад»: первое окно в DOM лежит сзади, поэтому переворачиваем
+    surfaces = Array.prototype.slice.call(stage.querySelectorAll('[data-surface]')).map(makeSurface).reverse();
+    var target = Math.round(W * H / 2600);
+    while (flakes.length < target) flakes.push(newFlake(true));
+    flakes.length = Math.min(flakes.length, target + 200);
+  }
+
+  function newFlake(anywhere) {
+    var d = .35 + Math.random() * .9;
+    return { x: Math.random() * W, y: anywhere ? Math.random() * H : -10 - Math.random() * 30, vx: 0, vy: 0, d: d,
+      r: .6 + d * 1.7, fall: 16 + d * 48, amp: (4 + Math.random() * 14) * d, fr: .4 + Math.random(), ph: Math.random() * 6.3, amb: true, nl: 0 };
+  }
+
+  // видима ли кромка поверхности s в точке x (не перекрыта ли окном спереди)
+  function visible(s, x) {
+    for (var i = 0; i < surfaces.length && surfaces[i] !== s; i++) {
+      var o = surfaces[i], top = o.el.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+      var oy = top.top - sr.top;
+      if (x >= o.x0 && x <= o.x0 + o.w && s.y - 3 >= oy && s.y - 3 <= oy + top.height) return false;
+    }
+    return true;
+  }
+
+  function deposit(s, c, area) {
+    var dh = area / CW;
+    for (var k = -4; k <= 4; k++) {
+      var i = c + k; if (i < 0 || i >= s.n) continue;
+      var fill = Math.max(0, 1 - s.h[i] / s.max);
+      s.h[i] += dh * Math.exp(-k * k / 8) / 5.01 * fill;
+    }
+    s.settle = 90;
+  }
+
+  function relax(s) {
+    if (s.settle <= 0) return; s.settle--;
+    var rep = CW * .75, h = s.h, off = s.off;
+    for (var c = 0; c < s.n - 1; c++) {
+      var d = (h[c] - off[c]) - (h[c + 1] - off[c + 1]), m;
+      if (d > rep) { m = Math.min((d - rep) * .5, h[c]); h[c] -= m; h[c + 1] += m; }
+      else if (-d > rep) { m = Math.min((-d - rep) * .5, h[c + 1]); h[c + 1] -= m; h[c] += m; }
+    }
+    var prev = h[0];
+    for (c = 1; c < s.n - 1; c++) { var cur = h[c]; h[c] = cur * .8 + (prev + h[c + 1]) * .1; prev = cur; }
+    if (h[0] > rep) h[0] -= (h[0] - rep) * .5;
+    if (h[s.n - 1] > rep) h[s.n - 1] -= (h[s.n - 1] - rep) * .5;
+  }
+
+  function debris(x, y, vx, vy) {
+    var f = newFlake(false); f.x = x; f.y = y; f.vx = vx; f.vy = vy; f.d = 1; f.r = .8 + Math.random() * 1.3;
+    f.fall = 45 + Math.random() * 25; f.amb = false; f.nl = t + .9 + Math.random() * .6; flakes.push(f);
+  }
+
+  function sweep(s, mx, my, speed) {
+    var R = 28;
+    if (mx < s.x0 - R || mx > s.x0 + s.w + R || my < s.y - s.max - R || my > s.y + 24) return;
+    var c0 = Math.max(0, Math.floor((mx - R - s.x0) / CW)), c1 = Math.min(s.n - 1, Math.floor((mx + R - s.x0) / CW));
+    var power = Math.min(1, .45 + speed / 300), acc = 0, spawned = 0;
+    for (var c = c0; c <= c1; c++) {
+      if (s.h[c] < .05) continue;
+      var xc = s.x0 + (c + .5) * CW, top = s.y + s.off[c] - s.h[c], base = s.y + s.off[c];
+      var dy = my < top ? top - my : (my > base ? my - base : 0), d = Math.hypot(xc - mx, dy);
+      if (d > R) continue;
+      var rem = s.h[c] * Math.min(1, (1 - d / R) * 2.2) * power;
+      s.h[c] -= rem; acc += rem * CW;
+      while (acc > 3 && spawned < 60) {
+        acc -= 3; spawned++;
+        debris(xc, top + Math.random() * rem, mouse.vx * (.3 + Math.random() * .7) + (Math.random() - .5) * 100,
+          speed < 150 ? -(20 + Math.random() * 70) : Math.min(mouse.vy * .5, 0) - (120 + Math.random() * 260));
+      }
+    }
+    s.settle = Math.max(s.settle, 30);
+  }
+
+  stage.addEventListener('pointermove', function (e) {
+    var r = stage.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; mouse.on = true;
+  });
+  stage.addEventListener('pointerleave', function () { mouse.on = false; mouse.px = -999; });
+  window.addEventListener('resize', layout);
+
+  var t = 0, last = 0, running = true;
+  if (still) {
+    layout();
+    surfaces.forEach(function (S) {
+      for (var c = 0; c < S.n; c++) S.h[c] = S.max * (.75 + .25 * Math.sin(c * .09 + S.x0));
+      S.settle = 200; for (var i = 0; i < 200; i++) relax(S);
+      S.settle = 0;
+    });
+    running = false; flakes.forEach(function (f) { f.amb = true; });
+    frameOnce();
+    window.addEventListener('resize', function () { setTimeout(frameOnce, 50); });
+    return;
+  }
+  new IntersectionObserver(function (es) { running = es[0].isIntersecting; if (running) { last = 0; requestAnimationFrame(frame); } }).observe(stage);
+
+  function frameOnce() { running = true; drawOnly = true; frame(performance.now()); drawOnly = false; running = false; }
+  var drawOnly = false;
+
+  function frame(now) {
+    if (!running) return;
+    var dt = last ? Math.min(.05, (now - last) / 1000) : 1 / 60; last = now; t += dt;
+    var wind = 12 * (.65 + .35 * Math.sin(t * .071)) + 6 * Math.sin(t * .23) + 4 * Math.sin(t * .5);
+
+    if (mouse.on) {
+      if (mouse.px > -999) {
+        mouse.vx = mouse.vx * .4 + (mouse.x - mouse.px) / dt * .6; mouse.vy = mouse.vy * .4 + (mouse.y - mouse.py) / dt * .6;
+        var speed = Math.hypot(mouse.vx, mouse.vy);
+        if (speed > 15) {
+          var dist = Math.hypot(mouse.x - mouse.px, mouse.y - mouse.py), n = Math.max(1, Math.min(24, Math.ceil(dist / 10)));
+          for (var si = 0; si < surfaces.length; si++) for (var k = 1; k <= n; k++) {
+            var u = k / n; sweep(surfaces[si], mouse.px + (mouse.x - mouse.px) * u, mouse.py + (mouse.y - mouse.py) * u, speed);
+          }
+        }
+      }
+      mouse.px = mouse.x; mouse.py = mouse.y;
+    } else { mouse.vx = mouse.vy = 0; }
+
+    ctx.clearRect(0, 0, W, H);
+
+    // сугробы
+    ctx.fillStyle = 'rgba(248,251,255,.97)'; ctx.strokeStyle = 'rgba(190,207,235,.9)'; ctx.lineWidth = .6;
+    ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 3;
+    for (var s = surfaces.length - 1; s >= 0; s--) {
+      var S = surfaces[s]; relax(S);
+      ctx.beginPath(); var open = false;
+      for (var c = 0; c <= S.n; c++) {
+        var ok = c < S.n && S.h[c] >= .3;
+        if (ok && !open) { ctx.moveTo(S.x0 + c * CW, S.y + S.off[c] + .5); open = true; var start = c; }
+        if (ok) ctx.lineTo(S.x0 + (c + .5) * CW, S.y + S.off[c] - S.h[c]);
+        if (!ok && open) {
+          ctx.lineTo(S.x0 + c * CW, S.y + S.off[c - 1] + .5);
+          for (var b = c - 1; b >= start; b--) ctx.lineTo(S.x0 + (b + .5) * CW, S.y + S.off[b] + .5);
+          ctx.closePath(); open = false;
+        }
+      }
+      ctx.fill(); ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+
+    // снежинки
+    var k1 = Math.min(1, dt * 1.6), k2 = Math.min(1, dt);
+    ctx.fillStyle = '#fff';
+    for (var i = flakes.length - 1; i >= 0; i--) {
+      var f = flakes[i], kk = f.amb ? k1 : k2;
+      f.vx += (wind * f.d + Math.cos(t * f.fr + f.ph) * f.amp - f.vx) * kk;
+      f.vy += (f.fall - f.vy) * kk;
+      if (mouse.on) {
+        var dx = f.x - mouse.x, dy = f.y - mouse.y, d2 = dx * dx + dy * dy;
+        if (d2 < 6400) { var ff = (1 - Math.sqrt(d2) / 80) * Math.min(1, dt * 7) * f.d; f.vx += (mouse.vx * .6 - f.vx) * ff; f.vy += (mouse.vy * .6 - f.vy) * ff; }
+      }
+      var py = f.y; f.x += f.vx * dt; f.y += f.vy * dt;
+      var dead = false;
+      if (f.x < -20) { if (f.amb) f.x += W + 40; else dead = true; }
+      else if (f.x > W + 20) { if (f.amb) f.x -= W + 40; else dead = true; }
+      if (f.y > H + 6 || f.y < -300) dead = true;
+      if (!dead && f.vy > 0 && f.d > .5 && t >= f.nl) {
+        for (var q = 0; q < surfaces.length; q++) {
+          var Q = surfaces[q], cc = Math.floor((f.x - Q.x0) / CW);
+          if (cc < 0 || cc >= Q.n) continue;
+          var top = Q.y + Q.off[cc] - Q.h[cc];
+          if (py <= top + .5 && f.y >= top - .5) {
+            if (visible(Q, f.x)) { deposit(Q, cc, f.r * f.r * 6)  /* на сайте быстрее, чтобы сугробы были видны сразу */; dead = true; }
+            break;
+          }
+        }
+      }
+      if (dead) { if (f.amb) { flakes[i] = newFlake(false); } else { flakes.splice(i, 1); } continue; }
+      ctx.globalAlpha = Math.min(1, .4 + .55 * f.d);
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if (!drawOnly) requestAnimationFrame(frame);
+  }
+
+  layout();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
